@@ -25,6 +25,39 @@ const Input = (() => {
         for (const k in justReleased) delete justReleased[k];
     }
 
+    // ── Touch Controls Binding ───────────────
+    function bindTouch(btnId, code) {
+        const btn = document.getElementById(btnId);
+        if (!btn) return;
+        const press = (e) => {
+            e.preventDefault();
+            if (!keys[code]) justPressed[code] = true;
+            keys[code] = true;
+            btn.classList.add('pressed');
+        };
+        const release = (e) => {
+            e.preventDefault();
+            justReleased[code] = true;
+            keys[code] = false;
+            btn.classList.remove('pressed');
+        };
+        btn.addEventListener('touchstart', press, { passive: false });
+        btn.addEventListener('touchend', release, { passive: false });
+        btn.addEventListener('touchcancel', release, { passive: false });
+    }
+
+    // Bind after DOM is ready
+    window.addEventListener('DOMContentLoaded', () => {
+        bindTouch('btn-left', 'ArrowLeft');
+        bindTouch('btn-right', 'ArrowRight');
+        bindTouch('btn-down', 'ArrowDown');
+        bindTouch('btn-jump', 'Space');
+        bindTouch('btn-attack', 'KeyZ');
+        bindTouch('btn-shoot', 'KeyC');
+        bindTouch('btn-dash', 'ShiftLeft');
+        bindTouch('btn-interact', 'KeyX');
+    });
+
     function down(code) { return !!keys[code]; }
     function pressed(code) { return !!justPressed[code]; }
     function released(code) { return !!justReleased[code]; }

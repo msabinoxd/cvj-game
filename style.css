@@ -255,6 +255,88 @@ kbd {
   position: relative;
   overflow: hidden;
 }
+
+/* ═══════════════════════════════════════════════
+   9. MOBILE CONTROLS (HUD)
+═══════════════════════════════════════════════ */
+#mobile-controls {
+  display: none; /* hidden by default on desktop */
+  position: absolute;
+  bottom: 10px;
+  left: 0; width: 100%;
+  pointer-events: none; /* let touches pass through empty spaces */
+  z-index: 80;
+  justify-content: space-between;
+  padding: 0 15px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#m-dpad, #m-actions {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+  pointer-events: auto; /* Buttons catch touch */
+}
+
+.m-btn {
+  background: rgba(10, 20, 30, 0.6);
+  border: 1px solid rgba(0, 245, 255, 0.3);
+  color: rgba(200, 230, 255, 0.8);
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 24px;
+  font-weight: bold;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: manipulation;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.5);
+  transition: all 0.05s;
+}
+
+.m-btn.pressed {
+  background: rgba(0, 245, 255, 0.4);
+  color: #fff;
+  border-color: #00f5ff;
+  transform: translateY(4px);
+  box-shadow: 0 0 0 rgba(0, 0, 0, 0), 0 0 15px rgba(0, 245, 255, 0.8);
+}
+
+#m-dpad .m-btn {
+  width: 55px; height: 55px;
+}
+#btn-down {
+  height: 40px; align-self: flex-end; /* slightly smaller/lower */
+}
+
+#m-actions {
+  flex-wrap: wrap-reverse;
+  justify-content: flex-end;
+  max-width: 180px;
+}
+#m-actions .m-btn.text {
+  font-size: 12px; width: 50px; height: 35px; border-radius: 4px; border-color: #ff00aa; color: #ff00aa;
+}
+#m-actions .m-btn.text.pressed { background: rgba(255,0,170,0.4); color: #fff; box-shadow: 0 0 15px rgba(255,0,170,0.8); }
+
+#m-actions .m-btn.round {
+  width: 60px; height: 60px; border-radius: 50%;
+  margin-left: 10px;
+}
+#btn-interact {
+  width: 40px !important; height: 40px !important; margin-bottom: 20px;
+  border-color: #ffd700; color: #ffd700; font-size: 16px;
+}
+#btn-interact.pressed { background: rgba(255,215,0,0.4); color:#fff; box-shadow: 0 0 15px rgba(255,215,0,0.8); }
+
+/* Show controls only on touch devices or small screens */
+@media (pointer: coarse), (max-width: 768px) {
+  #mobile-controls { display: flex; }
+  #dialogue-box { bottom: 90px; } /* lift dialogue above controls */
+}
 #hp-bar {
   height: 100%;
   width: 100%;

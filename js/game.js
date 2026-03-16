@@ -368,45 +368,107 @@ const Game = (() => {
         ctx.save();
         ctx.clearRect(0, 0, W, H);
 
-        // ── Background ───────────────────────────────
+        // ── Rich Cyberpunk Background ─────────────────────────
         const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
         bgGrad.addColorStop(0, levelData.bgTop);
         bgGrad.addColorStop(1, levelData.bgBottom);
         ctx.fillStyle = bgGrad;
         ctx.fillRect(0, 0, W, H);
 
-        // Cyberpunk grid
-        ctx.strokeStyle = 'rgba(0,245,255,0.05)';
-        ctx.lineWidth = 1;
-        const gs = 64;
-        const ox = (cam.x * 0.4) % gs;
-        const oy = (cam.y * 0.4) % gs;
-        for (let x = -ox; x < W; x += gs) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
-        for (let y = -oy; y < H; y += gs) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+        const accent = levelData.accentColor || '#00f5ff';
 
-        // City silhouette (parallax 0.3x)
-        const bXOff = (cam.x * 0.3) % levelData.width;
-        ctx.fillStyle = 'rgba(5,5,15,0.85)';
-        for (let i = 0; i < 22; i++) {
-            let bx = ((i * 137 + levelData.id * 53) % levelData.width) - bXOff;
-            bx = ((bx % W) + W * 2) % W;
-            const bw2 = 32 + (i * 23) % 60;
-            const bh = 55 + (i * 41) % 160;
-            ctx.fillRect(bx, H - bh, bw2, bh);
+        // 1. Far Backdrop (Stars / Digital Rain)
+        ctx.fillStyle = accent;
+        for (let i = 0; i < 40; i++) {
+            const sx = ((i * 137 + levelData.id * 17) - cam.x * 0.05) % W;
+            const px = sx < 0 ? sx + W : sx;
+            const py = (i * 93 + levelData.id * 11) % (H * 0.7);
+            ctx.globalAlpha = 0.1 + (i % 3) * 0.1;
+            ctx.fillRect(px, py, i % 2 ? 1 : 2, i % 2 ? 2 : 1);
         }
-        // window glow dots
-        ctx.globalAlpha = 0.2;
-        ctx.fillStyle = levelData.accentColor;
+
+        // 2. Far Cyber-Mountains (Parallax 0.1)
+        const p1x = (cam.x * 0.1) % W;
+        ctx.fillStyle = '#050a14';
+        ctx.beginPath();
+        ctx.moveTo(0, H);
+        for (let x = 0; x <= W + 100; x += 100) {
+            const worldX = x + p1x;
+            const peak = H * 0.5 + Math.sin(worldX * 0.01 + levelData.id) * 80 + Math.cos(worldX * 0.03) * 40;
+            ctx.lineTo(x, peak);
+        }
+        ctx.lineTo(W + 100, H);
+        ctx.fill();
+
+        // 3. Mid Cityscape (Parallax 0.3)
+        const p3x = (cam.x * 0.3) % W;
+        ctx.fillStyle = '#0a1020';
         for (let i = 0; i < 30; i++) {
-            let wx = ((i * 97 + levelData.id * 70) % levelData.width - bXOff + W * 3) % W;
-            const wyBase = H - 55 - (i * 43) % 140;
-            if (wyBase > 0) ctx.fillRect(wx, wyBase, 4, 4);
+            const bxBase = (i * 115 + levelData.id * 33);
+            let bx = (bxBase - p3x) % W;
+            if (bx < -200) bx += W + 200;
+            const bw = 40 + (bxBase % 80);
+            const bh = 100 + (bxBase % 250);
+            ctx.fillRect(bx, H - bh, bw, bh);
+
+            // Tower lights
+            if (i % 2 === 0) {
+                ctx.fillStyle = accent; ctx.globalAlpha = 0.15;
+                const rows = Math.floor(bh / 20);
+                for (let r = 1; r < rows; r++) {
+                    ctx.fillRect(bx + 10, H - bh + r * 20, bw - 20, 2);
+                }
+                ctx.globalAlpha = 1; ctx.fillStyle = '#0a1020';
+            }
+            // Antenna
+            if (i % 3 === 0) {
+                ctx.fillStyle = '#050810';
+                ctx.fillRect(bx + bw / 2 - 1, H - bh - 40, 2, 40);
+                ctx.fillStyle = '#ff0055'; ctx.shadowBlur = 10; ctx.shadowColor = '#ff0055';
+                ctx.fillRect(bx + bw / 2 - 2, H - bh - 40, 4, 4);
+                ctx.shadowBlur = 0; ctx.fillStyle = '#0a1020';
+            }
         }
-        ctx.globalAlpha = 1;
-        ctx.restore();
+
+        // 4. Near Slums / Details (Parallax 0.6)
+        const p6x = (cam.x * 0.6) % W;
+        ctx.fillStyle = '#0e162b';
+        for (let i = 0; i < 40; i++) {
+            const bxBase = (i * 85 + levelData.id * 97);
+            let bx = (bxBase - p6x) % W;
+            if (bx < -100) bx += W + 100;
+            const bw = 30 + (bxBase % 50);
+            const bh = 40 + (bxBase % 120);
+            ctx.fillRect(bx, H - bh, bw, bh);
+
+            // Neon Signs on near buildings
+            if (i % 4 === 0) {
+                const signColor = i % 8 === 0 ? '#ff00aa' : accent;
+                ctx.fillStyle = signColor; ctx.shadowBlur = 15; ctx.shadowColor = signColor;
+                ctx.fillRect(bx - 5, H - bh + 10, 5, 30 + (bxBase % 20));
+                ctx.shadowBlur = 0; ctx.fillStyle = '#0e162b';
+            }
+        }
+
+        // 5. Ground Fog / Mist
+        const fogGrad = ctx.createLinearGradient(0, H - 150, 0, H);
+        fogGrad.addColorStop(0, 'rgba(0,0,0,0)');
+        const cVal = parseInt(accent.slice(1, 3), 16); // rudimentary hex parse for darker fog
+        fogGrad.addColorStop(1, `rgba(${cVal}, 10, 40, 0.4)`);
+        ctx.fillStyle = fogGrad;
+        ctx.fillRect(0, H - 150, W, 150);
+
 
         // ── World space ───────────────────────────────
         cam.applyTransform(ctx);
+
+        // Props (Decorations behind platforms)
+        if (levelData.props) {
+            for (const pr of levelData.props) {
+                if (pr.x + 200 < cam.x || pr.x > cam.x + W) continue; // cull
+                _drawProp(ctx, pr, levelData.accentColor);
+            }
+        }
 
         // Platforms
         for (const p of platforms) {
@@ -435,6 +497,14 @@ const Game = (() => {
         powerups.forEach(p => p.draw(ctx));
         // Enemies
         enemies.forEach(e => e.draw(ctx));
+        // Props
+        if (levelData.props) {
+            for (const pr of levelData.props) {
+                if (pr.x + 200 < cam.x || pr.x > cam.x + W) continue;
+                _drawProp(ctx, pr, levelData.accentColor);
+            }
+        }
+
         // Particles
         if (particles) particles.draw(ctx);
         // Projectiles
@@ -488,6 +558,55 @@ const Game = (() => {
             ctx.textAlign = 'left';
             ctx.globalAlpha = 1;
         }
+    }
+
+    // ── Prop Render Helpers ───────────────────────
+    function _drawProp(ctx, pr, accent) {
+        ctx.save();
+        ctx.translate(pr.x, pr.y);
+
+        switch (pr.type) {
+            case 'billboard':
+                ctx.fillStyle = '#0a1020'; ctx.fillRect(-8, 0, 16, 150);
+                ctx.fillStyle = '#050810'; ctx.fillRect(-80, -90, 160, 90);
+                ctx.strokeStyle = '#112233'; ctx.lineWidth = 4; ctx.strokeRect(-80, -90, 160, 90);
+                ctx.fillStyle = pr.color || accent; ctx.shadowBlur = 20; ctx.shadowColor = ctx.fillStyle;
+                ctx.fillRect(-75, -85, 150, 80);
+                ctx.shadowBlur = 0; ctx.fillStyle = '#000'; ctx.font = 'bold 24px monospace'; ctx.textAlign = 'center';
+                ctx.fillText(pr.text || 'AWARE', 0, -40);
+                break;
+
+            case 'wire':
+                ctx.strokeStyle = '#050810'; ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.quadraticCurveTo(pr.w / 2, pr.drop || 50, pr.w, 0);
+                ctx.stroke();
+                if (Math.random() < 0.05) {
+                    ctx.fillStyle = '#ffaa00'; ctx.shadowBlur = 10; ctx.shadowColor = '#ffaa00';
+                    ctx.beginPath(); ctx.arc(pr.w / 2, pr.drop || 50, 3, 0, Math.PI * 2); ctx.fill();
+                }
+                break;
+
+            case 'trash':
+                ctx.fillStyle = '#111'; ctx.beginPath(); ctx.roundRect(-20, -40, 40, 40, 4); ctx.fill();
+                ctx.fillStyle = '#222'; ctx.fillRect(-22, -40, 44, 6);
+                ctx.fillStyle = accent; ctx.globalAlpha = 0.5; ctx.fillRect(-10, -20, 20, 2);
+                break;
+
+            case 'lamp':
+                ctx.fillStyle = '#112233'; ctx.fillRect(-4, -120, 8, 120);
+                ctx.fillRect(-15, -125, 30, 8);
+                const lColor = pr.color || accent;
+                ctx.fillStyle = lColor; ctx.shadowBlur = 30; ctx.shadowColor = lColor;
+                ctx.beginPath(); ctx.arc(0, -117, 6, 0, Math.PI); ctx.fill();
+                const grad = ctx.createLinearGradient(0, -110, 0, 0);
+                grad.addColorStop(0, lColor); grad.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.fillStyle = grad; ctx.globalAlpha = 0.15; ctx.shadowBlur = 0;
+                ctx.beginPath(); ctx.moveTo(-6, -117); ctx.lineTo(-40, 0); ctx.lineTo(40, 0); ctx.lineTo(6, -117); ctx.fill();
+                break;
+        }
+        ctx.restore();
     }
 
     // Start loop even if in menu (for background effect)

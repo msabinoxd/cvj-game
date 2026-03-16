@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════
-   CVJ GAME — PLAYER.JS
-   Lead character: walk, jump (double), melee attack,
-   ranged shot (C), dash (Shift), crouch (↓)
+   CVJ GAME — PLAYER.JS  (v2 — fluid articulated body)
+   Lead character with smooth sinusoidal animation,
+   jointed limbs, dust particles, and afterimage FX.
 ═══════════════════════════════════════════════ */
 class Player {
     constructor(x, y) {
@@ -13,49 +13,57 @@ class Player {
         this.hp = 100; this.maxHp = 100;
         this.score = 0; this.coins = 0;
 
-        // movement
-        this.speed = 180;
-        this.jumpForce = -460;
-        this.jumpsLeft = 2;
-        this.facing = 1;
+        this.speed = 180; this.jumpForce = -460;
+        this.jumpsLeft = 2; this.facing = 1;
 
-        // state
+        // Continuous time for smooth animation
+        this.t = 0;
         this.state = 'idle';
         this.animFrame = 0; this.animTimer = 0; this.animSpeed = 0.1;
 
-        // melee attack
+        // Melee
         this.attackTimer = 0; this.attackDuration = 0.25;
         this.attackCooldown = 0; this.attackBox = null; this.attackPower = 25;
 
-        // ranged attack
-        this.shootCooldown = 0; this.shootTimer = 0;
-        this.pendingShot = null; // picked up by game.js
+        // Ranged
+        this.shootCooldown = 0; this.shootTimer = 0; this.pendingShot = null;
 
-        // dash
+        // Dash
         this.dashTimer = 0; this.dashCooldown = 0;
         this.dashDuration = 0.18; this.dashPower = 12;
         this.isDashing = false; this.dashBox = null;
 
-        // crouch
+        // Crouch
         this.isCrouching = false;
 
-        // hurt / invincible
+        // Hurt
         this.hurtTimer = 0; this.hurtDuration = 0.4;
         this.invincible = false; this.invincibleTimer = 0;
 
-        // visual
+        // Dust particles (walking / landing)
+        this.dustParticles = [];
         this.trailParticles = [];
+        this.wasOnGround = false;
+
+        // Ghost trail for dash
+        this.ghosts = [];
+
+        // Colors
         this.bodyColor = '#1e4d7a';
         this.legColor = '#153d60';
+        this.skinColor = '#c4a882';
         this.accentColor = '#00f5ff';
         this.armorColor = '#2e7ab0';
+        this.hairColor = '#0a1a30';
     }
 
     get cx() { return this.x + this.w / 2; }
     get cy() { return this.y + this.h / 2; }
 
     update(dt) {
-        // ── Timers ──────────────────────────────────
+        this.t += dt;
+
+        // Timers
         if (this.attackTimer > 0) this.attackTimer -= dt;
         if (this.attackCooldown > 0) this.attackCooldown -= dt;
         if (this.hurtTimer > 0) this.hurtTimer -= dt;
@@ -71,24 +79,34 @@ class Player {
         const hurt = this.hurtTimer > 0;
         const attacking = this.attackTimer > 0;
 
-        // ── Dash active ──────────────────────────────
+        // Landing effect
+        if (this.onGround && !this.wasOnGround) {
+            this._spawnDust(6, this.cx, this.y + this.h);
+            Audio.SFX.land();
+        }
+        this.wasOnGround = this.onGround;
+
+        // Dash
         if (this.dashTimer > 0) {
             this.dashTimer -= dt;
             this.isDashing = true;
             this.vx = this.facing * 520;
             this._spawnTrail(4, this.accentColor);
+            // Store ghost snapshot
+            if (this.ghosts.length < 5) {
+                this.ghosts.push({ x: this.x, y: this.y, facing: this.facing, alpha: 0.5 });
+            }
             this.dashBox = { x: this.x, y: this.y, w: this.w, h: this.h };
         } else {
-            if (this.isDashing) { this.vx *= 0.25; } // brake
-            this.isDashing = false;
-            this.dashBox = null;
+            if (this.isDashing) this.vx *= 0.25;
+            this.isDashing = false; this.dashBox = null;
         }
 
-        // ── Crouch ───────────────────────────────────
+        // Crouch
         this.isCrouching = !this.isDashing && !hurt && !attacking &&
             Input.isDown() && this.onGround;
 
-        // ── Input (skip if hurt or dashing) ──────────
+        // Input
         if (!hurt && !this.isDashing) {
             if (!this.isCrouching) {
                 if (Input.isLeft()) { this.vx = -this.speed; this.facing = -1; }
@@ -98,62 +116,59 @@ class Player {
                 this.vx *= 0.85; if (Math.abs(this.vx) < 5) this.vx = 0;
             }
 
-            // Jump (double jump)
             if (Input.isJump() && this.jumpsLeft > 0) {
                 this.vy = this.jumpForce; this.jumpsLeft--;
                 Audio.SFX.jump();
-                this._spawnTrail(6, '#00f5ff');
+                this._spawnDust(4, this.cx, this.y + this.h);
             }
 
-            // Dash (Shift)
             if (Input.isDash() && this.dashCooldown <= 0) {
-                this.dashTimer = this.dashDuration;
-                this.dashCooldown = 0.7;
-                this.invincible = true;
-                this.invincibleTimer = this.dashDuration + 0.05;
+                this.dashTimer = this.dashDuration; this.dashCooldown = 0.7;
+                this.invincible = true; this.invincibleTimer = this.dashDuration + 0.05;
+                this.ghosts = [];
                 Audio.SFX.attack();
-                this._spawnTrail(14, this.accentColor);
             }
 
-            // Melee (Z)
             if (!attacking && Input.isAttack() && this.attackCooldown <= 0) {
-                this.attackTimer = this.attackDuration;
-                this.attackCooldown = 0.45;
-                this.vx = 0;
-                Audio.SFX.attack();
-                this._buildAttackBox();
+                this.attackTimer = this.attackDuration; this.attackCooldown = 0.45;
+                this.vx = 0; Audio.SFX.attack(); this._buildAttackBox();
             }
 
-            // Ranged shot (C / E)
             if (Input.isShoot() && this.shootCooldown <= 0) {
-                this.shootCooldown = 0.38;
-                this.shootTimer = 0.22;
+                this.shootCooldown = 0.38; this.shootTimer = 0.22;
                 Audio.SFX.attack();
-                const projX = this.facing > 0 ? this.x + this.w + 4 : this.x - 28;
-                const projY = this.y + this.h * 0.3;
-                this.pendingShot = { x: projX, y: projY, facing: this.facing };
+                const px = this.facing > 0 ? this.x + this.w + 4 : this.x - 28;
+                this.pendingShot = { x: px, y: this.y + this.h * 0.3, facing: this.facing };
             }
         }
 
-        // Trail when airborne or fast
+        // Walking dust
+        if (this.onGround && Math.abs(this.vx) > 80 && Math.random() < 0.3) {
+            this._spawnDust(1, this.cx + (Math.random() - 0.5) * 16, this.y + this.h);
+        }
+
+        // Trail (air/dash)
         if (Math.abs(this.vx) > 100 || !this.onGround) {
             this._spawnTrail(1, this.isDashing ? this.accentColor :
                 (this.onGround ? '#00f5ff' : 'rgba(157,0,255,0.5)'));
         }
 
-        // Update trail
+        // Update particles
         this.trailParticles = this.trailParticles.filter(p => {
             p.alpha -= dt * 3; p.y -= dt * 20; return p.alpha > 0;
         });
+        this.dustParticles = this.dustParticles.filter(p => {
+            p.x += p.vx * dt; p.y += p.vy * dt;
+            p.vy -= 30 * dt; p.alpha -= dt * 2.5; p.size *= 0.97;
+            return p.alpha > 0;
+        });
+        this.ghosts = this.ghosts.filter(g => { g.alpha -= dt * 4; return g.alpha > 0; });
 
         // Attack box
-        if (this.attackTimer > 0) this._buildAttackBox();
-        else this.attackBox = null;
-
-        // Dash box
+        if (this.attackTimer > 0) this._buildAttackBox(); else this.attackBox = null;
         if (this.isDashing) this.dashBox = { x: this.x, y: this.y, w: this.w, h: this.h };
 
-        // State machine
+        // State
         if (hurt) this.state = 'hurt';
         else if (this.isDashing) this.state = 'dash';
         else if (this.isCrouching) this.state = 'crouch';
@@ -163,47 +178,37 @@ class Player {
         else if (Math.abs(this.vx) > 10) this.state = 'walk';
         else this.state = 'idle';
 
-        // Anim
         this.animTimer += dt;
         if (this.animTimer >= this.animSpeed) {
             this.animTimer = 0;
-            this.animFrame = (this.animFrame + 1) % this._frameCount();
+            this.animFrame = (this.animFrame + 1) % 8;
         }
-
         if (this.onGround) this.jumpsLeft = 2;
     }
 
-    _frameCount() {
-        return ({
-            idle: 4, walk: 6, jump: 2, fall: 2, attack: 3,
-            shoot: 2, dash: 2, crouch: 1, hurt: 2, dead: 1
-        })[this.state] || 4;
-    }
-
     _buildAttackBox() {
-        const reach = 38;
+        const r = 40;
         this.attackBox = {
-            x: this.facing > 0 ? this.x + this.w : this.x - reach,
-            y: this.y + 8, w: reach, h: this.h - 16
+            x: this.facing > 0 ? this.x + this.w : this.x - r,
+            y: this.y + 8, w: r, h: this.h - 16
         };
     }
 
-    takeDamage(amount) {
+    takeDamage(a) {
         if (this.invincible || this.state === 'dead') return;
-        this.hp = Math.max(0, this.hp - amount);
+        this.hp = Math.max(0, this.hp - a);
         this.hurtTimer = this.hurtDuration;
         this.invincible = true; this.invincibleTimer = 1.2;
-        this.vy = -200;
-        Audio.SFX.damage();
+        this.vy = -200; Audio.SFX.damage();
         if (this.hp <= 0) this.state = 'dead';
     }
 
-    heal(amount) { this.hp = Math.min(this.maxHp, this.hp + amount); }
+    heal(a) { this.hp = Math.min(this.maxHp, this.hp + a); }
     addCoin() { this.coins++; this.score += 10; Audio.SFX.coin(); }
     addScore(v) { this.score += v; }
 
-    _spawnTrail(count, color) {
-        for (let i = 0; i < count; i++) {
+    _spawnTrail(n, color) {
+        for (let i = 0; i < n; i++) {
             this.trailParticles.push({
                 x: this.cx + (Math.random() - 0.5) * this.w,
                 y: this.y + this.h - Math.random() * 10,
@@ -211,173 +216,288 @@ class Player {
             });
         }
     }
+    _spawnDust(n, px, py) {
+        for (let i = 0; i < n; i++) {
+            this.dustParticles.push({
+                x: px + (Math.random() - 0.5) * 12,
+                y: py - Math.random() * 3,
+                vx: (Math.random() - 0.5) * 60,
+                vy: -15 - Math.random() * 30,
+                alpha: 0.6 + Math.random() * 0.3,
+                size: 3 + Math.random() * 4,
+                color: 'rgba(180,180,200,0.6)'
+            });
+        }
+    }
 
-    // ── DRAW ─────────────────────────────────────────
+    // ═════════════════════════════════════════════════
+    // DRAW — articulated human body with smooth joints
+    // ═════════════════════════════════════════════════
     draw(ctx) {
-        const { x, y, w, h, facing, state, animFrame, invincible, invincibleTimer } = this;
+        const { x, y, w, h, facing, state, invincible, invincibleTimer, t } = this;
+        if (invincible && Math.floor(invincibleTimer * 10) % 2 === 0) return;
 
-        if (invincible && Math.floor(invincibleTimer * 8) % 2 === 0) return;
+        // Dust particles (screen space)
+        for (const d of this.dustParticles) {
+            ctx.save();
+            ctx.globalAlpha = d.alpha;
+            ctx.fillStyle = d.color;
+            ctx.beginPath();
+            ctx.arc(d.x, d.y, d.size, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
 
         // Trail particles
         for (const p of this.trailParticles) {
             ctx.save();
             ctx.globalAlpha = p.alpha * 0.5;
             ctx.fillStyle = p.color;
-            ctx.fillRect(p.x - 4, p.y, 8, 4);
+            ctx.beginPath();
+            ctx.arc(p.x, p.y + 2, 3, 0, Math.PI * 2);
+            ctx.fill();
             ctx.restore();
         }
 
-        // Dash ghost copies
-        if (state === 'dash') {
-            for (let g = 2; g >= 1; g--) {
-                ctx.save();
-                ctx.globalAlpha = 0.12 * g;
-                ctx.fillStyle = this.accentColor;
-                ctx.shadowColor = this.accentColor; ctx.shadowBlur = 8;
-                ctx.fillRect(x - facing * g * 20, y, w, h);
-                ctx.restore();
-            }
+        // Dash ghosts
+        for (const g of this.ghosts) {
+            ctx.save();
+            ctx.globalAlpha = g.alpha * 0.3;
+            ctx.fillStyle = this.accentColor;
+            ctx.shadowColor = this.accentColor; ctx.shadowBlur = 12;
+            // Simple silhouette
+            ctx.beginPath();
+            ctx.ellipse(g.x + w / 2, g.y + h * 0.35, w * 0.35, h * 0.25, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(g.x + w / 2, g.y + h * 0.12, w * 0.22, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
         }
 
         ctx.save();
-        ctx.translate(x + w / 2, y + h / 2);
+        ctx.translate(x + w / 2, y + h);
         ctx.scale(facing, 1);
-        ctx.translate(-w / 2, -h / 2);
 
-        ctx.shadowColor = this.accentColor;
-        ctx.shadowBlur = state === 'attack' ? 22 : state === 'dash' ? 20 : state === 'shoot' ? 16 : 8;
+        // Smooth continuous animation values
+        const walkCycle = Math.sin(t * 10);      // legs/arms oscillation
+        const breathe = Math.sin(t * 2) * 0.5;  // idle breathing
+        const isWalking = state === 'walk';
+        const isJumping = state === 'jump' || state === 'fall';
+        const isAtk = state === 'attack';
+        const isDash = state === 'dash';
+        const isShoot = state === 'shoot';
+        const isCrouch = state === 'crouch';
+        const isHurt = state === 'hurt';
 
-        if (state === 'crouch') this._drawCrouch(ctx, w, h);
-        else if (state === 'shoot') this._drawShoot(ctx, w, h);
-        else this._drawStanding(ctx, w, h, state, animFrame);
+        // Body proportions (from bottom center)
+        const headR = w * 0.28;
+        const torsoH = h * 0.30;
+        const legH = h * 0.32;
+        const armH = h * 0.28;
 
-        ctx.restore();
-    }
+        // ── Limb angles ──────────────────────────────
+        let legAngleL = 0, legAngleR = 0, armAngleL = 0, armAngleR = 0;
+        let torsoLean = 0, headTilt = 0;
 
-    _drawStanding(ctx, w, h, state, animFrame) {
-        const bob = Math.sin(animFrame * Math.PI * 0.5) * (state === 'walk' ? 2 : 0);
-        const legSwing = state === 'walk' ? Math.sin(animFrame * Math.PI) * 8 : 0;
-        const armSwing = state === 'walk' ? Math.sin(animFrame * Math.PI) * 10 : 0;
-        const armExtend = state === 'attack' ? 14 : state === 'dash' ? 18 : 0;
-
-        // Legs
-        ctx.fillStyle = this.legColor;
-        ctx.fillRect(3, h * 0.55 + bob, 12, h * 0.45 - legSwing);
-        ctx.fillRect(w - 15, h * 0.55 + bob, 12, h * 0.45 + legSwing);
-        ctx.fillStyle = this.accentColor; ctx.shadowBlur = 6;
-        ctx.fillRect(2, h * 0.90 + bob - legSwing, 13, 6);
-        ctx.fillRect(w - 15, h * 0.90 + bob + legSwing, 13, 6);
-        ctx.shadowBlur = 0;
-
-        // Torso
-        ctx.fillStyle = this.bodyColor;
-        ctx.fillRect(1, h * 0.22 + bob, w - 2, h * 0.36);
-        ctx.fillStyle = this.accentColor; ctx.globalAlpha = 0.28;
-        ctx.fillRect(5, h * 0.26 + bob, w - 10, h * 0.18);
-        ctx.globalAlpha = 1;
-        ctx.fillStyle = this.accentColor;
-        ctx.fillRect(4, h * 0.26 + bob, 2, h * 0.2);
-        ctx.fillRect(w - 6, h * 0.26 + bob, 2, h * 0.2);
-
-        // Arms
-        ctx.fillStyle = this.armorColor;
-        ctx.fillRect(-8, h * 0.24 + bob + armSwing, 10, h * 0.3);
-        ctx.fillRect(w - 2 + armExtend, h * 0.24 + bob - armSwing, 10, h * 0.3);
-
-        // Fist
-        const fistColor = state === 'attack' ? '#ff00aa' : state === 'dash' ? this.accentColor : this.accentColor;
-        ctx.fillStyle = fistColor; ctx.shadowColor = fistColor; ctx.shadowBlur = 8;
-        ctx.fillRect(w - 1 + armExtend, h * 0.44 + bob - armSwing, 10, 9);
-        ctx.shadowBlur = 0;
-
-        // Head
-        ctx.fillStyle = '#1a3050';
-        ctx.fillRect(3, bob, w - 6, h * 0.24);
-        const visor = state === 'hurt' ? '#ff2244' :
-            state === 'attack' ? '#ff00aa' :
-                state === 'dash' ? '#ffffff' : this.accentColor;
-        ctx.fillStyle = visor; ctx.shadowColor = visor; ctx.shadowBlur = 12;
-        ctx.fillRect(5, h * 0.06 + bob, w - 10, h * 0.1);
-        ctx.shadowBlur = 0;
-        ctx.fillStyle = '#2a4060';
-        ctx.fillRect(3, bob, 4, h * 0.14);
-        ctx.fillRect(w - 7, bob, 4, h * 0.14);
-
-        // Melee slash effect
-        if (state === 'attack') {
-            ctx.globalAlpha = 0.8 - (1 - this.attackTimer / this.attackDuration) * 0.5;
-            ctx.strokeStyle = '#ff00aa'; ctx.lineWidth = 3;
-            ctx.shadowColor = '#ff00aa'; ctx.shadowBlur = 20;
-            ctx.beginPath(); ctx.moveTo(w, h * 0.3 + bob); ctx.lineTo(w + 42, h * 0.2 + bob); ctx.stroke();
-            ctx.beginPath(); ctx.moveTo(w, h * 0.5 + bob); ctx.lineTo(w + 48, h * 0.45 + bob); ctx.stroke();
-            ctx.globalAlpha = 1;
+        if (isWalking) {
+            legAngleL = walkCycle * 0.55;
+            legAngleR = -walkCycle * 0.55;
+            armAngleL = -walkCycle * 0.45;
+            armAngleR = walkCycle * 0.45;
+            torsoLean = walkCycle * 0.04;
+        } else if (isJumping) {
+            const jumpPhase = this.vy < 0 ? -0.4 : 0.3;
+            legAngleL = jumpPhase; legAngleR = -jumpPhase * 0.5;
+            armAngleL = -0.5; armAngleR = -0.5;
+        } else if (isAtk) {
+            const atkPh = this.attackTimer / this.attackDuration;
+            armAngleR = -1.2 + atkPh * 0.8;
+            armAngleL = 0.3;
+            torsoLean = -0.08;
+        } else if (isDash) {
+            armAngleL = 0.8; armAngleR = -0.9;
+            legAngleL = -0.5; legAngleR = 0.3;
+            torsoLean = -0.15;
+        } else if (isShoot) {
+            armAngleR = -0.2;
+            armAngleL = 0.1;
+        } else if (isCrouch) {
+            legAngleL = 0.7; legAngleR = -0.5;
+            armAngleL = 0.4; armAngleR = -0.3;
+        } else if (isHurt) {
+            torsoLean = 0.1;
+            armAngleL = -0.3; armAngleR = 0.4;
+        } else {
+            // Idle: subtle sway
+            legAngleL = breathe * 0.02;
+            armAngleL = breathe * 0.06;
+            armAngleR = -breathe * 0.06;
         }
-    }
 
-    _drawCrouch(ctx, w, h) {
-        const ch = h * 0.55; const cy = h - ch;
-        // Legs compressed
+        const crouchSquash = isCrouch ? 0.65 : 1;
+        const yOff = isCrouch ? 0 : 0;
+
+        // Helper: draw rounded limb
+        const drawLimb = (ox, oy, angle, length, thickness, color, glow) => {
+            ctx.save();
+            ctx.translate(ox, oy);
+            ctx.rotate(angle);
+            ctx.fillStyle = color;
+            if (glow) { ctx.shadowColor = glow; ctx.shadowBlur = 6; }
+            ctx.beginPath();
+            ctx.roundRect(-thickness / 2, 0, thickness, length, thickness / 2);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+            ctx.restore();
+        };
+
+        // ── LEGS (behind body) ────────────────────────
+        const legOx = 5;
+        const legThick = 7;
+        const legLen = legH * crouchSquash;
+        const bootH = 5;
+
+        // Left leg
+        ctx.save();
+        ctx.translate(-legOx, -legH - (isCrouch ? 0 : torsoH * 0.2));
+        ctx.rotate(legAngleL);
         ctx.fillStyle = this.legColor;
-        ctx.fillRect(3, cy + ch * 0.5, 12, ch * 0.5);
-        ctx.fillRect(w - 15, cy + ch * 0.5, 12, ch * 0.5);
-        ctx.fillStyle = this.accentColor; ctx.shadowBlur = 6;
-        ctx.fillRect(2, cy + ch - 6, 13, 6);
-        ctx.fillRect(w - 15, cy + ch - 6, 13, 6);
-        ctx.shadowBlur = 0;
-        // Body
-        ctx.fillStyle = this.bodyColor;
-        ctx.fillRect(1, cy + ch * 0.1, w - 2, ch * 0.45);
-        // Arms spread wide
-        ctx.fillStyle = this.armorColor;
-        ctx.fillRect(-12, cy + ch * 0.15, 12, ch * 0.32);
-        ctx.fillRect(w, cy + ch * 0.15, 12, ch * 0.32);
-        // Head (crouched — yellow visor for stealth mode)
-        ctx.fillStyle = '#1a3050';
-        ctx.fillRect(4, cy, w - 8, ch * 0.28);
-        ctx.fillStyle = '#ffaa00'; ctx.shadowColor = '#ffaa00'; ctx.shadowBlur = 10;
-        ctx.fillRect(6, cy + ch * 0.06, w - 12, ch * 0.1);
-        ctx.shadowBlur = 0;
-    }
-
-    _drawShoot(ctx, w, h) {
-        const bob = Math.sin(this.shootTimer * 25) * 1.5;
-
-        // Legs (stance)
-        ctx.fillStyle = this.legColor;
-        ctx.fillRect(3, h * 0.55 + bob, 12, h * 0.45);
-        ctx.fillRect(w - 15, h * 0.55 + bob, 12, h * 0.45);
-        ctx.fillStyle = this.accentColor; ctx.shadowBlur = 6;
-        ctx.fillRect(2, h * 0.90 + bob, 13, 6);
-        ctx.fillRect(w - 15, h * 0.90 + bob, 13, 6);
-        ctx.shadowBlur = 0;
-        // Torso
-        ctx.fillStyle = this.bodyColor;
-        ctx.fillRect(1, h * 0.22 + bob, w - 2, h * 0.36);
-        // Back arm down
-        ctx.fillStyle = this.armorColor;
-        ctx.fillRect(-8, h * 0.28 + bob, 10, h * 0.22);
-        // Gun arm fully extended
-        ctx.fillStyle = this.armorColor;
-        ctx.fillRect(w - 2, h * 0.24 + bob, 20, h * 0.2);
-        // Barrel
-        ctx.fillStyle = '#0a1a2a';
-        ctx.fillRect(w + 16, h * 0.32 + bob, 14, 7);
-        // Muzzle flash
-        const flash = Math.abs(Math.sin(this.shootTimer * 40));
-        ctx.fillStyle = this.accentColor; ctx.shadowColor = this.accentColor;
-        ctx.shadowBlur = 20 * flash; ctx.globalAlpha = 0.6 + flash * 0.4;
         ctx.beginPath();
-        ctx.arc(w + 30, h * 0.355 + bob, 5 + flash * 5, 0, Math.PI * 2);
+        ctx.roundRect(-legThick / 2, 0, legThick, legLen, 3);
         ctx.fill();
-        ctx.globalAlpha = 1; ctx.shadowBlur = 0;
-        // Head
-        ctx.fillStyle = '#1a3050';
-        ctx.fillRect(3, bob, w - 6, h * 0.24);
-        ctx.fillStyle = this.accentColor; ctx.shadowColor = this.accentColor; ctx.shadowBlur = 12;
-        ctx.fillRect(5, h * 0.06 + bob, w - 10, h * 0.1);
+        // Boot
+        ctx.fillStyle = this.accentColor;
+        ctx.shadowColor = this.accentColor; ctx.shadowBlur = 5;
+        ctx.beginPath();
+        ctx.roundRect(-legThick / 2 - 1, legLen - bootH, legThick + 2, bootH + 2, 2);
+        ctx.fill();
         ctx.shadowBlur = 0;
-        ctx.fillStyle = '#2a4060';
-        ctx.fillRect(3, bob, 4, h * 0.14);
-        ctx.fillRect(w - 7, bob, 4, h * 0.14);
+        ctx.restore();
+
+        // Right leg
+        ctx.save();
+        ctx.translate(legOx, -legH - (isCrouch ? 0 : torsoH * 0.2));
+        ctx.rotate(legAngleR);
+        ctx.fillStyle = this.legColor;
+        ctx.beginPath();
+        ctx.roundRect(-legThick / 2, 0, legThick, legLen, 3);
+        ctx.fill();
+        ctx.fillStyle = this.accentColor;
+        ctx.shadowColor = this.accentColor; ctx.shadowBlur = 5;
+        ctx.beginPath();
+        ctx.roundRect(-legThick / 2 - 1, legLen - bootH, legThick + 2, bootH + 2, 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.restore();
+
+        // ── TORSO ─────────────────────────────────────
+        const torsoW = w * 0.55;
+        const torsoTop = -h + headR * 1.4;
+        ctx.save();
+        ctx.rotate(torsoLean);
+        // Torso body
+        ctx.fillStyle = this.bodyColor;
+        ctx.beginPath();
+        ctx.roundRect(-torsoW / 2, torsoTop, torsoW, torsoH * crouchSquash, 4);
+        ctx.fill();
+        // Chest armor panel
+        ctx.fillStyle = this.accentColor; ctx.globalAlpha = 0.2;
+        ctx.beginPath();
+        ctx.roundRect(-torsoW * 0.35, torsoTop + torsoH * 0.15, torsoW * 0.7, torsoH * 0.35, 3);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        // Accent stripes
+        ctx.fillStyle = this.accentColor; ctx.shadowColor = this.accentColor; ctx.shadowBlur = 4;
+        ctx.fillRect(-torsoW / 2, torsoTop + 2, 2, torsoH * 0.6 * crouchSquash);
+        ctx.fillRect(torsoW / 2 - 2, torsoTop + 2, 2, torsoH * 0.6 * crouchSquash);
+        ctx.shadowBlur = 0;
+
+        // ── ARMS ──────────────────────────────────────
+        const armThick = 6;
+        const armLen = armH * crouchSquash;
+        const shoulderY = torsoTop + 4;
+
+        // Left arm (behind)
+        drawLimb(-torsoW / 2 - 2, shoulderY, armAngleL, armLen, armThick, this.armorColor, null);
+
+        // Right arm (attack arm)
+        ctx.save();
+        ctx.translate(torsoW / 2 + 2, shoulderY);
+        ctx.rotate(armAngleR);
+        ctx.fillStyle = this.armorColor;
+        ctx.beginPath();
+        ctx.roundRect(-armThick / 2, 0, armThick, armLen, 3);
+        ctx.fill();
+        // Fist / hand
+        const fistColor = isAtk ? '#ff00aa' : isDash ? '#ffffff' : this.accentColor;
+        ctx.fillStyle = fistColor; ctx.shadowColor = fistColor; ctx.shadowBlur = 8;
+        ctx.beginPath();
+        ctx.arc(0, armLen + 2, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        // Gun barrel (shoot state)
+        if (isShoot) {
+            ctx.fillStyle = '#0a2040';
+            ctx.fillRect(-2, armLen - 2, 4, 18);
+            ctx.fillStyle = this.accentColor; ctx.shadowColor = this.accentColor;
+            ctx.shadowBlur = 14 * Math.abs(Math.sin(t * 40));
+            ctx.beginPath();
+            ctx.arc(0, armLen + 16, 4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+        }
+        ctx.restore();
+
+        // ── HEAD ──────────────────────────────────────
+        const headCy = torsoTop - headR * 0.6;
+        ctx.save();
+        ctx.rotate(headTilt);
+        // Hair / helmet
+        ctx.fillStyle = this.hairColor;
+        ctx.beginPath();
+        ctx.arc(0, headCy, headR, 0, Math.PI * 2);
+        ctx.fill();
+        // Face area
+        ctx.fillStyle = this.skinColor;
+        ctx.beginPath();
+        ctx.arc(0, headCy + 2, headR * 0.72, -0.3, Math.PI + 0.3, true);
+        ctx.fill();
+        // Visor / eye strip
+        const visorColor = isHurt ? '#ff2244' : isAtk ? '#ff00aa' : isDash ? '#ffffff' : this.accentColor;
+        ctx.fillStyle = visorColor; ctx.shadowColor = visorColor; ctx.shadowBlur = 10;
+        ctx.fillRect(-headR * 0.65, headCy - 2, headR * 1.3, 5);
+        ctx.shadowBlur = 0;
+        // Helmet ridge
+        ctx.strokeStyle = this.accentColor; ctx.lineWidth = 1.5;
+        ctx.globalAlpha = 0.6;
+        ctx.beginPath();
+        ctx.arc(0, headCy, headR + 1, -Math.PI * 0.7, -Math.PI * 0.3);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        ctx.restore();
+
+        ctx.restore(); // torso lean
+
+        // ── Attack slash VFX ──────────────────────────
+        if (isAtk) {
+            const prog = 1 - this.attackTimer / this.attackDuration;
+            ctx.save();
+            ctx.globalAlpha = 0.7 * (1 - prog);
+            ctx.strokeStyle = '#ff00aa'; ctx.lineWidth = 3;
+            ctx.shadowColor = '#ff00aa'; ctx.shadowBlur = 18;
+            const slashR = 30 + prog * 20;
+            ctx.beginPath();
+            ctx.arc(w * 0.6, -h * 0.45, slashR, -0.8 + prog, 0.8 + prog);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(w * 0.6, -h * 0.35, slashR * 0.7, -0.5 + prog * 1.5, 0.5 + prog * 1.5);
+            ctx.stroke();
+            ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+            ctx.restore();
+        }
+
+        ctx.restore(); // main transform
     }
 }

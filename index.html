@@ -1,14 +1,18 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CVJ — Jornada de Valor do Cliente</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;600;700&display=swap"
+    rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
+
 <body>
 
   <!-- ═══ SCREEN: START ═══ -->
@@ -26,7 +30,8 @@
         <div class="title-glitch" aria-hidden="true">VALOR</div>
       </div>
       <div class="start-info">
-        <p class="start-desc">Você é um <span class="highlight">LEAD</span>. Atravesse as 8 etapas do funil e torne-se um <span class="highlight">PROMOTOR</span>.</p>
+        <p class="start-desc">Você é um <span class="highlight">LEAD</span>. Atravesse as 8 etapas do funil e torne-se
+          um <span class="highlight">PROMOTOR</span>.</p>
         <div class="controls-hint">
           <div class="ctrl-item"><kbd>← →</kbd> Mover</div>
           <div class="ctrl-item"><kbd>ESPAÇO</kbd> Pular / 2x</div>
@@ -91,6 +96,24 @@
       <div class="dialogue-continue">[ X para continuar ]</div>
     </div>
 
+    <!-- Mobile Controls HUD (Hidden by default, shown via CSS on touch devices) -->
+    <div id="mobile-controls">
+      <!-- D-Pad Left/Right/Down -->
+      <div id="m-dpad">
+        <button id="btn-left" class="m-btn">◂</button>
+        <button id="btn-down" class="m-btn">▾</button>
+        <button id="btn-right" class="m-btn">▸</button>
+      </div>
+      <!-- Action Buttons -->
+      <div id="m-actions">
+        <button id="btn-dash" class="m-btn text">DASH</button>
+        <button id="btn-attack" class="m-btn text">ATK</button>
+        <button id="btn-shoot" class="m-btn text">SHT</button>
+        <button id="btn-jump" class="m-btn round">▲</button>
+        <button id="btn-interact" class="m-btn round small">X</button>
+      </div>
+    </div>
+
     <!-- Pause overlay -->
     <div id="pause-overlay" class="hidden">
       <div class="pause-menu">
@@ -135,8 +158,9 @@
     <div class="scanlines"></div>
     <div class="win-content">
       <div class="win-badge">🏆 JORNADA COMPLETA</div>
-      <h2 class="win-title">VOCÊ É UM<br/><span class="promotor-text">PROMOTOR!</span></h2>
-      <p class="win-desc">Parabéns! Você percorreu todas as 8 etapas da Jornada de Valor do Cliente.<br/>Agora você tem leads que se tornam promotores da sua marca.</p>
+      <h2 class="win-title">VOCÊ É UM<br /><span class="promotor-text">PROMOTOR!</span></h2>
+      <p class="win-desc">Parabéns! Você percorreu todas as 8 etapas da Jornada de Valor do Cliente.<br />Agora você tem
+        leads que se tornam promotores da sua marca.</p>
       <div class="win-score">PONTUAÇÃO FINAL: <span id="win-score-val">0</span></div>
       <button class="btn-primary" onclick="Game.goToStart()">↺ JOGAR NOVAMENTE</button>
     </div>
@@ -152,4 +176,5 @@
   <script src="js/ui.js"></script>
   <script src="js/game.js"></script>
 </body>
+
 </html>
