@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CVJ — Jornada de Valor do Cliente</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ═══ SCREEN: START ═══ -->
+  <div id="screen-start" class="screen active">
+    <div class="scanlines"></div>
+    <div class="glitch-bg"></div>
+    <div class="start-content">
+      <div class="logo-area">
+        <div class="logo-tag">DIGITAL MARKETER // SISTEMA CVJ</div>
+        <h1 class="game-title">
+          <span class="title-line1">JORNADA DE</span>
+          <span class="title-line2">VALOR</span>
+          <span class="title-sub">DO CLIENTE</span>
+        </h1>
+        <div class="title-glitch" aria-hidden="true">VALOR</div>
+      </div>
+      <div class="start-info">
+        <p class="start-desc">Você é um <span class="highlight">LEAD</span>. Atravesse as 8 etapas do funil e torne-se um <span class="highlight">PROMOTOR</span>.</p>
+        <div class="controls-hint">
+          <div class="ctrl-item"><kbd>← →</kbd> Mover</div>
+          <div class="ctrl-item"><kbd>ESPAÇO</kbd> Pular / 2x</div>
+          <div class="ctrl-item"><kbd>Z</kbd> Atacar (corpo)</div>
+          <div class="ctrl-item"><kbd>C</kbd> Atirar (longe)</div>
+          <div class="ctrl-item"><kbd>SHIFT</kbd> Dash</div>
+          <div class="ctrl-item"><kbd>↓</kbd> Agachar</div>
+          <div class="ctrl-item"><kbd>X</kbd> Interagir</div>
+        </div>
+        <button id="btn-start" class="btn-primary" onclick="Game.start()">
+          <span class="btn-label">▶ INICIAR JORNADA</span>
+          <span class="btn-glow"></span>
+        </button>
+      </div>
+      <div class="footer-tag">8 ETAPAS &bull; SISTEMA CVJ &bull; DIGITAL MARKETER</div>
+    </div>
+  </div>
+
+  <!-- ═══ SCREEN: GAME ═══ -->
+  <div id="screen-game" class="screen">
+    <!-- HUD -->
+    <div id="hud">
+      <div id="hud-left">
+        <div class="hud-label">LEAD</div>
+        <div class="hp-bar-wrap">
+          <div id="hp-bar"></div>
+          <span id="hp-text">100</span>
+        </div>
+      </div>
+      <div id="hud-center">
+        <div class="hud-label">ETAPA</div>
+        <div id="hud-stage-badge">
+          <span id="hud-stage-num">1</span>
+          <span id="hud-stage-name">AWARE</span>
+        </div>
+        <div class="cvj-dots">
+          <span class="dot" id="dot-1"></span>
+          <span class="dot" id="dot-2"></span>
+          <span class="dot" id="dot-3"></span>
+          <span class="dot" id="dot-4"></span>
+          <span class="dot" id="dot-5"></span>
+          <span class="dot" id="dot-6"></span>
+          <span class="dot" id="dot-7"></span>
+          <span class="dot" id="dot-8"></span>
+        </div>
+      </div>
+      <div id="hud-right">
+        <div class="hud-label">PONTOS</div>
+        <div id="hud-score">0</div>
+        <div class="hud-label" style="margin-top:6px">MOEDAS</div>
+        <div id="hud-coins">0</div>
+      </div>
+    </div>
+
+    <!-- Canvas -->
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Dialogue Box -->
+    <div id="dialogue-box" class="hidden">
+      <div class="dialogue-speaker"></div>
+      <div class="dialogue-text"></div>
+      <div class="dialogue-continue">[ X para continuar ]</div>
+    </div>
+
+    <!-- Pause overlay -->
+    <div id="pause-overlay" class="hidden">
+      <div class="pause-menu">
+        <h2>⏸ PAUSA</h2>
+        <button onclick="Game.resume()" class="btn-primary small">▶ CONTINUAR</button>
+        <button onclick="Game.goToStart()" class="btn-secondary small">⟵ MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ SCREEN: LEVEL COMPLETE ═══ -->
+  <div id="screen-level" class="screen">
+    <div class="scanlines"></div>
+    <div class="level-complete-content">
+      <div class="lc-badge">ETAPA CONCLUÍDA</div>
+      <div class="lc-stage-icon" id="lc-icon">01</div>
+      <h2 id="lc-title">AWARE</h2>
+      <p id="lc-lesson"></p>
+      <div class="lc-stats">
+        <div class="lc-stat"><span class="lc-val" id="lc-score">0</span><span class="lc-key">Pontos</span></div>
+        <div class="lc-stat"><span class="lc-val" id="lc-coins">0</span><span class="lc-key">Moedas</span></div>
+        <div class="lc-stat"><span class="lc-val" id="lc-time">0s</span><span class="lc-key">Tempo</span></div>
+      </div>
+      <button id="btn-next" class="btn-primary" onclick="Game.nextLevel()">PRÓXIMA ETAPA ▶</button>
+    </div>
+  </div>
+
+  <!-- ═══ SCREEN: GAME OVER ═══ -->
+  <div id="screen-gameover" class="screen">
+    <div class="scanlines"></div>
+    <div class="go-content">
+      <div class="go-glitch">GAME OVER</div>
+      <p>O lead se perdeu no funil...</p>
+      <div class="go-tip" id="go-tip">Dica: Estude a etapa novamente.</div>
+      <button class="btn-primary" onclick="Game.retry()">↺ TENTAR NOVAMENTE</button>
+      <button class="btn-secondary" onclick="Game.goToStart()">⟵ MENU</button>
+    </div>
+  </div>
+
+  <!-- ═══ SCREEN: WIN ═══ -->
+  <div id="screen-win" class="screen">
+    <div class="scanlines"></div>
+    <div class="win-content">
+      <div class="win-badge">🏆 JORNADA COMPLETA</div>
+      <h2 class="win-title">VOCÊ É UM<br/><span class="promotor-text">PROMOTOR!</span></h2>
+      <p class="win-desc">Parabéns! Você percorreu todas as 8 etapas da Jornada de Valor do Cliente.<br/>Agora você tem leads que se tornam promotores da sua marca.</p>
+      <div class="win-score">PONTUAÇÃO FINAL: <span id="win-score-val">0</span></div>
+      <button class="btn-primary" onclick="Game.goToStart()">↺ JOGAR NOVAMENTE</button>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="js/audio.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/enemy.js"></script>
+  <script src="js/particles.js"></script>
+  <script src="js/levels/data.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
