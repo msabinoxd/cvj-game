@@ -84,17 +84,21 @@ const Audio = (() => {
       makeNoise(t, 0.12, 0.2, 300, 1.5);
       makeOsc('square', 80, t, 0.1, 0.2);
     },
-    coin() {
+    coin() { // Insight Orb chime
       if (!sfxEnabled || !ctx) return;
       const t = ctx.currentTime;
-      [523, 659, 784].forEach((f, i) => makeOsc('sine', f, t + i * 0.08, 0.15, 0.25));
+      makeOsc('sine', 1046, t, 0.2, 0.1);
+      makeOsc('sine', 1568, t, 0.3, 0.05); // Harmonic overtone
+      makeNoise(t, 0.1, 0.02, 2000, 5); // Add a tiny sparkle
     },
-    door() {
+    door() { // Harmonic crescendo
       if (!sfxEnabled || !ctx) return;
       const t = ctx.currentTime;
-      makeOsc('sine', 440, t, 0.3, 0.2);
-      makeOsc('sine', 880, t + 0.15, 0.25, 0.25);
-      makeOsc('sine', 1320, t + 0.3, 0.2, 0.3);
+      makeOsc('sine', 440, t, 0.8, 0.2);
+      makeOsc('sine', 554, t + 0.2, 0.6, 0.2);
+      makeOsc('sine', 659, t + 0.4, 0.4, 0.25);
+      makeOsc('sine', 880, t + 0.6, 0.8, 0.3);
+      makeNoise(t, 0.8, 0.05, 1200, 3); // Whoosh effect
     },
     damage() {
       if (!sfxEnabled || !ctx) return;

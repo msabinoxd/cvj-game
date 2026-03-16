@@ -14,65 +14,58 @@ const LEVELS = [
         id: 1,
         name: 'AWARE',
         namePT: 'Consciência',
-        width: 2400,
+        width: 1800,
         height: 600,
         bgTop: '#020510',
         bgBottom: '#0a0520',
         accentColor: '#9d00ff',
         enemyType: 'bat',
-        tip: 'O primeiro passo é fazer o lead saber que você EXISTE. Sem consciência, não há jornada.',
-        dialogues: [
-            { x: 200, text: ['SISTEMA CVJ // ETAPA 1: AWARE', 'Você é um LEAD em potencial.', 'O mundo digital é vasto... mas poucos te veem.', 'Sua missão: atravessar o ruído e alcançar a consciência.'] },
-            { x: 800, text: ['MARKETING ORGÂNICO e PAGO', 'Anúncios, SEO, conteúdo viral...', 'São as ferramentas para gerar CONSCIÊNCIA de marca.', 'Cada moeda coletada = um lead alcançado.'] },
-            { x: 1600, text: ['PORTAL À VISTA!', 'Ao chegar no portal, o lead sabe quem você é.', 'Isso é o começo da jornada. Avance!'] },
-        ],
+        tip: 'Consciência é o primeiro passo.',
+        dialogues: [],
         platforms: [
-            // Chão
-            { x: 0, y: 520, w: 2400, h: 80, color: '#0d0820', solid: true },
-            // Plataformas
-            { x: 200, y: 420, w: 120, h: 16, color: '#1a0a30', solid: false },
-            { x: 380, y: 360, w: 100, h: 16, color: '#1a0a30', solid: false },
-            { x: 550, y: 440, w: 140, h: 16, color: '#1a0a30', solid: false },
-            { x: 750, y: 380, w: 120, h: 16, color: '#1a0a30', solid: false },
-            { x: 920, y: 440, w: 160, h: 16, color: '#1a0a30', solid: false },
-            { x: 1100, y: 360, w: 120, h: 16, color: '#1a0a30', solid: false },
-            { x: 1300, y: 430, w: 100, h: 16, color: '#1a0a30', solid: false },
-            { x: 1500, y: 380, w: 140, h: 16, color: '#1a0a30', solid: false },
-            { x: 1700, y: 450, w: 120, h: 16, color: '#1a0a30', solid: false },
-            { x: 1900, y: 390, w: 160, h: 16, color: '#1a0a30', solid: false },
-            { x: 2100, y: 440, w: 120, h: 16, color: '#1a0a30', solid: false },
+            // Chão inicial
+            { x: 0, y: 520, w: 800, h: 80, color: '#0d0820', solid: true },
+            // Buraco (150px de gap)
+            { x: 950, y: 520, w: 900, h: 80, color: '#0d0820', solid: true },
+
+            // 1 plataforma elevada
+            { x: 450, y: 400, w: 150, h: 16, color: '#1a0a30', solid: false },
+
+            // Barreira - bloqueio de pulo (força o jogador a pular por cima)
+            { x: 1100, y: 440, w: 40, h: 80, color: '#1a0a30', solid: true },
+
             // Muros
             { x: 0, y: 0, w: 20, h: 600, color: '#050210', solid: true },
         ],
-        enemies: [
-            { x: 500, y: 470, type: 'bat', patrol: 150 },
-            { x: 850, y: 470, type: 'bat', patrol: 120 },
-            { x: 1200, y: 350, type: 'bat', patrol: 180 },
-            { x: 1600, y: 470, type: 'bat', patrol: 130 },
-            { x: 1950, y: 380, type: 'bat', patrol: 140 },
-        ],
+        enemies: [],
         coins: [
-            { x: 230, y: 390 }, { x: 415, y: 330 }, { x: 600, y: 410 },
-            { x: 800, y: 350 }, { x: 970, y: 410 }, { x: 1150, y: 330 },
-            { x: 1340, y: 400 }, { x: 1550, y: 350 }, { x: 1740, y: 420 },
-            { x: 1940, y: 360 }, { x: 2140, y: 410 },
+            { x: 250, y: 450 },
+            { x: 350, y: 450 },
+            { x: 480, y: 360 }, // em cima da plataforma
+            { x: 550, y: 360 }, // em cima da plataforma
+            { x: 700, y: 450 },
+            { x: 875, y: 400 }, // no pulo sobre o buraco
+            { x: 1000, y: 450 },
+            { x: 1120, y: 390 }, // no pulo sobre a barreira
+            { x: 1250, y: 450 },
+            { x: 1400, y: 450 }
         ],
         props: [
             { type: 'lamp', x: 250, y: 520, color: '#9d00ff' },
-            { type: 'lamp', x: 800, y: 520, color: '#9d00ff' },
+            { type: 'lamp', x: 1150, y: 520, color: '#9d00ff' },
             { type: 'lamp', x: 1500, y: 520, color: '#9d00ff' },
-            { type: 'lamp', x: 2000, y: 520, color: '#9d00ff' },
-            { type: 'trash', x: 450, y: 520 },
-            { type: 'trash', x: 1200, y: 520 },
-            { type: 'trash', x: 1850, y: 520 },
-            { type: 'billboard', x: 600, y: 360, text: 'AWARE', color: '#ff00aa' },
-            { type: 'billboard', x: 1700, y: 340, text: 'LEADS', color: '#00f5ff' },
-            { type: 'wire', x: 250, y: 400, w: 550, drop: 80 },
-            { type: 'wire', x: 800, y: 400, w: 700, drop: 120 },
-            { type: 'wire', x: 1500, y: 400, w: 500, drop: 70 }
+
+            // Mensagens ambientais (Outdoors)
+            { type: 'billboard', x: 250, y: 360, text: 'Algo não está funcionando...', color: '#9d00ff' },
+            { type: 'billboard', x: 750, y: 360, text: 'Por que é tão difícil?', color: '#9d00ff' },
+            { type: 'billboard', x: 1250, y: 360, text: 'Preciso mudar.', color: '#9d00ff' },
+
+            // Cabos para visual cyberpunk estagnado
+            { type: 'wire', x: 150, y: 400, w: 300, drop: 80 },
+            { type: 'wire', x: 950, y: 400, w: 400, drop: 120 }
         ],
-        powerups: [{ x: 700, y: 500, kind: 'heal' }],
-        portal: { x: 2300, y: 456 },
+        powerups: [],
+        portal: { x: 1650, y: 456 },
         spawnX: 40, spawnY: 460,
     },
 

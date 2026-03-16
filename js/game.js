@@ -345,7 +345,11 @@ const Game = (() => {
             Audio.SFX.door();
             totalScore = player.score;
             state = 'levelcomplete';
-            UI.showLevelComplete(levelData, player, levelTime);
+            if (levelData.id === 1) {
+                UI.showDiagnostic(levelData, player);
+            } else {
+                UI.showLevelComplete(levelData, player, levelTime);
+            }
         }
 
         // Particles

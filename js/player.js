@@ -275,6 +275,20 @@ class Player {
             ctx.restore();
         }
 
+        // Aura de Insight (Brilho que aumenta com as moedas coletadas até 10)
+        const glowLevel = Math.min(this.coins / 10, 1);
+        if (glowLevel > 0) {
+            ctx.save();
+            ctx.globalAlpha = glowLevel * 0.3 + 0.1;
+            ctx.fillStyle = this.accentColor;
+            ctx.shadowColor = this.accentColor;
+            ctx.shadowBlur = 15 + glowLevel * 30;
+            ctx.beginPath();
+            ctx.ellipse(x + w / 2, y + h * 0.5, w * 0.5 + glowLevel * 10, h * 0.5 + glowLevel * 10, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
         ctx.save();
         ctx.translate(x + w / 2, y + h);
         ctx.scale(facing, 1);

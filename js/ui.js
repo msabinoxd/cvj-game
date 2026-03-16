@@ -123,6 +123,13 @@ const UI = (() => {
         Audio.SFX.levelUp();
     }
 
+    // ── Diagnostic (MVP FASE 1) ─────────────────
+    function showDiagnostic(level, player) {
+        document.getElementById('diag-coins').textContent = player.coins;
+        showScreen('screen-diagnostic');
+        Audio.SFX.levelUp();
+    }
+
     // ── Game Over screen ───────────────────────
     const GO_TIPS = [
         'Dica: Pule sobre os inimigos para evitar dano.',
@@ -196,6 +203,7 @@ const UI = (() => {
         updateHUD,
         showScreen,
         showLevelComplete,
+        showDiagnostic,
         showGameOver,
         showWin,
         showPause,
