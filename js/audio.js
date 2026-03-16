@@ -23,7 +23,7 @@ const Audio = (() => {
 
   // ── Helpers ────────────────────────────────────
   function makeOsc(type, freq, when, duration, gainVal = 0.3, dest = masterGain) {
-    const osc  = ctx.createOscillator();
+    const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = type;
     osc.frequency.setValueAtTime(freq, when);
@@ -134,14 +134,14 @@ const Audio = (() => {
   // ── Cyberpunk Procedural Music ─────────────────
   // Each "level theme" is a different arpeggio pattern + bass
   const THEMES = [
-    { name: 'aware',     bpm: 110, scale: [55, 69, 74, 78, 82],     bassNotes: [41, 43, 46, 48] },
-    { name: 'engage',    bpm: 120, scale: [62, 65, 69, 74, 77],     bassNotes: [38, 41, 45, 50] },
-    { name: 'subscribe', bpm: 115, scale: [59, 63, 66, 70, 75],     bassNotes: [35, 40, 47, 52] },
-    { name: 'convert',   bpm: 130, scale: [64, 68, 71, 76, 80],     bassNotes: [40, 43, 47, 52] },
-    { name: 'excite',    bpm: 125, scale: [67, 71, 74, 79, 83],     bassNotes: [43, 46, 50, 55] },
-    { name: 'ascend',    bpm: 135, scale: [69, 72, 76, 81, 84],     bassNotes: [45, 48, 52, 57] },
-    { name: 'advocate',  bpm: 128, scale: [65, 68, 73, 77, 82],     bassNotes: [41, 44, 48, 53] },
-    { name: 'promote',   bpm: 140, scale: [71, 74, 78, 83, 86],     bassNotes: [47, 50, 54, 59] },
+    { name: 'aware', bpm: 124, scale: [60, 63, 67, 70, 72], bassNotes: [36, 36, 48, 36] }, // Minimal Tech House
+    { name: 'engage', bpm: 120, scale: [62, 65, 69, 74, 77], bassNotes: [38, 41, 45, 50] },
+    { name: 'subscribe', bpm: 115, scale: [59, 63, 66, 70, 75], bassNotes: [35, 40, 47, 52] },
+    { name: 'convert', bpm: 130, scale: [64, 68, 71, 76, 80], bassNotes: [40, 43, 47, 52] },
+    { name: 'excite', bpm: 125, scale: [67, 71, 74, 79, 83], bassNotes: [43, 46, 50, 55] },
+    { name: 'ascend', bpm: 135, scale: [69, 72, 76, 81, 84], bassNotes: [45, 48, 52, 57] },
+    { name: 'advocate', bpm: 128, scale: [65, 68, 73, 77, 82], bassNotes: [41, 44, 48, 53] },
+    { name: 'promote', bpm: 140, scale: [71, 74, 78, 83, 86], bassNotes: [47, 50, 54, 59] },
   ];
 
   let musicInterval = null;
@@ -155,7 +155,7 @@ const Audio = (() => {
 
   function stopMusic() {
     if (musicInterval) { clearInterval(musicInterval); musicInterval = null; }
-    musicNodes.forEach(n => { try { n.stop(); } catch(e){} });
+    musicNodes.forEach(n => { try { n.stop(); } catch (e) { } });
     musicNodes = [];
   }
 
